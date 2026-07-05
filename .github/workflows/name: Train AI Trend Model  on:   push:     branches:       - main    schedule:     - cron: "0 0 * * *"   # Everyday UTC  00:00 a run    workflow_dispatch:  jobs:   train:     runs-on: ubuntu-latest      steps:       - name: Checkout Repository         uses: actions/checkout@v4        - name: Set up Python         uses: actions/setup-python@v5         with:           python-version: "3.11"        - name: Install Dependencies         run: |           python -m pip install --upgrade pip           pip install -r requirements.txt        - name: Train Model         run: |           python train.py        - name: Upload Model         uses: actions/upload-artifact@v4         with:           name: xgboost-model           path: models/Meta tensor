@@ -1,0 +1,42 @@
+import joblib
+import pandas as pd
+
+MODEL_PATH = "models/xgboost_model.pkl"
+
+saved = joblib.load(MODEL_PATH)
+
+model = saved["model"]
+columns = saved["columns"]
+
+def predict_trend(mentions, growth_rate, engagement, sentiment, google_trends):
+
+    sample = pd.DataFrame([{
+        "mentions": mentions,
+        "growth_rate": growth_rate,
+        "engagement": engagement,
+        "sentiment": sentiment,
+        "google_trends": google_trends
+    }])
+
+    sample = pd.get_dummies(sample)
+
+    sample = sample.reindex(columns=columns, fill_value=0)
+
+    prediction = model.predict(sample)[0]
+    probability = model.predict_proba(sample)[0][1]
+
+    return prediction, probability
+
+
+if __name__ == "__main__":
+
+    prediction, probability = predict_trend(
+        mentions=450,
+        growth_rate=22,
+        engagement=1200,
+        sentiment=0.84,
+        google_trends=76
+    )
+
+    print("Prediction:", "Trending" if prediction == 1 else "Not Trending")
+    print("Probability:", round(probability * 100, 2), "%")
